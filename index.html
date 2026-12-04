@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PLANET DESTROYER</title>
+<style>
+body{margin:0;background:#070b20;color:white;font-family:Tahoma;text-align:center}
+h1{color:#ffdc65}
+canvas{width:95%;max-width:700px;background:radial-gradient(#17285a,#02030c);border-radius:15px;touch-action:none}
+button,select{padding:12px;margin:5px;border:0;border-radius:9px;background:#344c9b;color:white;font-size:15px}
+button{cursor:pointer}
+.stats{padding:10px;color:#ffe27a}
+</style>
+</head>
+<body>
+<h1>🌌 PLANET DESTROYER</h1>
+<div class="stats">💰 پول: <span id="money">0</span> |
+💥 آسیب: <span id="damage">0</span>%</div>
+<canvas id="game" width="700" height="450"></canvas>
+<br>
+<select id="planet">
+<option>زمین</option><option>ماه</option><option>مریخ</option>
+<option>مشتری</option><option>زحل</option><option>نپتون</option>
+<option>اورانوس</option><option>پلوتو</option><option>خورشید</option>
+<option>زارکون</option><option>نئوترا</option><option>ماگماکس</option>
+<option>کریستالیا</option><option>ابیس</option><option>پینکورا</option>
+</select>
+<select id="weapon">
+<option value="2">☄️ شهاب‌سنگ</option>
+<option value="4">🔴 لیزر</option>
+<option value="8">💣 بمب</option>
+<option value="18">☢️ بمب اتمی</option>
+<option value="30">🕳️ سیاه‌چاله</option>
+<option value="45">✨ انفجار ستاره‌ای</option>
+</select>
+<br>
+<button onclick="fire()">🔥 شلیک کن!</button>
+<button onclick="repair()">🛠 تعمیر سیاره</button>
+<button onclick="clearParts()">🧹 پاک کردن تکه‌ها</button>
+<br>
+<button onclick="upgrade()">⚡ افزایش قدرت (۱۰۰ دلار)</button>
+<button onclick="resetGame()">شروع دوباره</button>
+<p id="msg">برای چرخاندن سیاره، روی تصویر بکش!</p>
+<script>
+const c=document.getElementById("game"),x=c.getContext("2d");
+let money=0,damage=0,power=1,angle=0,parts=[],effects=[];
+const colors=["#258ad0","#aaaabb","#d45c3d","#b69c65","#e0bd68","#3978b9","#7ac9d5","#aaa0bd","#ff9c25","#7744bb","#42cabb","#d84d32","#a5efff","#28234e","#ed82c0"];
+function draw(){
+x.clearRect(0,0,700,450);
+for(let i=0;i<120;i++){x.fillStyle="#ffffff99";x.fillRect((i*97)%700,(i*53)%450,2,2)}
+x.save();x.translate(350,225);x.rotate(angle);
+let color=colors[document.getElementById("planet").selectedIndex];
+let g=x.createRadialGradient(-35,-40,5,0,0,115);
+g.addColorStop(0,"white");g.addColorStop(.3,color);g.addColorStop(1,"#080b20");
+x.beginPath();x.arc(0,0,115,0,Math.PI*2);x.fillStyle=g;x.fill();
+x.save();x.beginPath();x.arc(0,0,115,0,7);x.clip();
+for(let i=0;i<Math.min(50,damage/2);i++){
+x.beginPath();x.arc(Math.sin(i*2.4)*85,Math.cos(i*2.4)*85,3+i%5,0,7);
+x.fillStyle="#16101a";x.fill()}
+if(["زحل","خورشید"].includes(document.getElementById("planet").value)){
+x.beginPath();x.ellipse(0,0,170,30,-.3,0,7);x.strokeStyle="#e9c779";x.lineWidth=12;x.stroke()}
+x.restore();x.restore();
+parts.forEach(p=>{x.beginPath();x.arc(p.x,p.y,p.s,0,7);x.fillStyle=p.color;x.fill()});
+effects.forEach(e=>{x.beginPath();x.arc(350,225,e.r,0,7);x.strokeStyle=e.color;x.lineWidth=4;x.stroke()});
+}
+function update(){
+document.getElementById("money").textContent=money;
+document.getElementById("damage").textContent=damage;
+}
+function fire(){
+let d=Number(document.getElementById("weapon").value)*power;
+damage=Math.min(100,damage+d);
+money+=Math.max(2,Math.round(d/2));
+for(let i=0;i<12;i++){
+let a=Math.random()*6.28,r=110+Math.random()*70;
+parts.push({x:350+Math.cos(a)*r,y:225+Math.sin(a)*r,s:3+Math.random()*7,color:colors[document.getElementById("planet").selectedIndex]});
+}
+effects.push({r:25,color:"#ffb43b"});
+document.getElementById("msg").textContent=damage>=100?"سیاره متلاشی شد! ولی می‌توانی باز هم شلیک کنی!":"ضربه وارد شد!";
+update();draw();
+}
+function repair(){if(money<20){msg.textContent="۲۰ دلار لازم داری";return}money-=20;damage=0;update();draw();msg.textContent="سیاره تعمیر شد!"}
+function clearParts(){parts=[];effects=[];draw()}
+function upgrade(){if(money<100){msg.textContent="۱۰۰ دلار لازم داری";return}money-=100;power++;update();msg.textContent="قدرت شلیک بیشتر شد!"}
+function resetGame(){money=0;damage=0;power=1;parts=[];effects=[];update();draw()}
+document.getElementById("planet").onchange=()=>{damage=0;parts=[];draw();update()}
+let down=false,lastX=0;
+c.onpointerdown=e=>{down=true;lastX=e.clientX;c.setPointerCapture(e.pointerId)}
+c.onpointermove=e=>{if(down){angle+=(e.clientX-lastX)*.01;lastX=e.clientX;draw()}}
+c.onpointerup=()=>down=false;
+c.onpointercancel=()=>down=false;
+draw();update();
+</script>
+</body>
+</html>
